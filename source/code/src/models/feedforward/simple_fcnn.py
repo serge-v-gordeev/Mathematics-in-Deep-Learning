@@ -1,4 +1,6 @@
 import torch
+from numpy.ma import argmax
+
 
 class SimpleFCNN(torch.nn.Module):
     def __init__(
@@ -7,20 +9,25 @@ class SimpleFCNN(torch.nn.Module):
             n_classes=10,
             activation=torch.nn.ReLU):
         super().__init__()
-        with torch.random.fork_rng(devices=[]):
-            self.placeholder = torch.nn.Linear(
-                channels[0] if channels else 28 * 28, n_classes)
+
         ## YOUR CODE HERE
         # Define network modules in the constructor
-        
+        if not channels:
+            channels = [28*28]
+        layers = [
+            torch.nn.Sequential(
+                torch.nn.Linear(channels[i], channels[i + 1]),
+                activation()
+            ) for i in range(len(channels) - 1)
+        ]
+        self.backbone = torch.nn.Sequential(*layers)
+        self.classifier = torch.nn.Linear(channels[-1], n_classes)
         
     def __forward_kernel(self, signal):
         signal = signal.reshape([signal.shape[0], -1])
-        if hasattr(self, 'placeholder'):
-            signal = self.placeholder(signal) * 0
         ## YOUR CODE HERE
         # Pass the signal through the modules in forward
-        
+        signal = self.classifier(self.backbone(signal))
         return signal
 
     def forward(self, batch):
@@ -41,9 +48,7 @@ class SimpleFCNN(torch.nn.Module):
         signal = batch['signals']['output']
         
         ## YOUR CODE HERE
-        if hasattr(self, 'placeholder'):
-            signal = torch.zeros(
-                signal.shape[0], dtype=torch.long, device=signal.device)
+        signal = signal.argmax(dim=1)
         
         # Put the processed result into the batch
         batch['postprocessed'] = {'class': signal}

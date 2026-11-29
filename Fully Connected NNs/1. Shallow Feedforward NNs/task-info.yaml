@@ -26,5 +26,8 @@ files:
   - name: test.py
     visible: true
     learner_created: true
-status: Unchecked
+status: Solved
+feedback:
+  message: Congratulations!
+  time: "Sun, 29 Nov 2026 22:07:29 UTC"
 record: -1
